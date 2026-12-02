@@ -42,6 +42,17 @@ function exists(rel) {
   return fs.existsSync(path.resolve(__dirname, rel));
 }
 
+function resolveGoogleServicesFile() {
+  const fromEnv = env.GOOGLE_SERVICES_JSON;
+  if (fromEnv && exists(fromEnv)) {
+    return fromEnv;
+  }
+  if (exists('google-services.json')) {
+    return './google-services.json';
+  }
+  return undefined;
+}
+
 const cms = readJson('assets/config/app.json');
 const cmsApp = cms.app || {};
 const theme = cms.theme || cms.design || {};
@@ -229,6 +240,8 @@ module.exports = ({ config }) => {
   const entitlements = Object.assign({}, baseIos.entitlements);
   if (on('push')) entitlements['aps-environment'] = env.EATAPP_APS_ENV || 'production';
 
+  const googleServicesFile = resolveGoogleServicesFile();
+
   const androidPermissions = ['INTERNET'];
   if (on('push')) androidPermissions.push('POST_NOTIFICATIONS', 'VIBRATE', 'RECEIVE_BOOT_COMPLETED');
   if (on('camera')) androidPermissions.push('CAMERA');
@@ -273,6 +286,7 @@ module.exports = ({ config }) => {
       versionCode: Number(buildNumber) || 1,
       permissions: androidPermissions,
       blockedPermissions: blockedPermissions,
+      ...(googleServicesFile ? { googleServicesFile } : {}),
       ...(icon
         ? {
             adaptiveIcon: {
