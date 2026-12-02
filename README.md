@@ -147,6 +147,45 @@ After replacing the framework, run `npm install` (adds `expo-build-properties`),
 commit, push, then start a new Android build from the CMS. Test with an internal
 track release before promoting to production.
 
+## Android Firebase for OneSignal (`google-services.json`)
+
+OneSignal on Android receives an FCM token only when the Google Services Gradle
+plugin is applied. Expo applies that plugin when `android.googleServicesFile`
+points at a `google-services.json`.
+
+Do not commit `google-services.json`. This repository is public. `.gitignore`
+already excludes the file at the repo root.
+
+`app.config.js` sets `android.googleServicesFile` only when a file is already on
+disk. If no file is present, the key is omitted and the Android config matches
+a build without Firebase.
+
+Resolution order:
+
+1. `GOOGLE_SERVICES_JSON`. This is an EAS `file` environment variable. EAS
+   sets it to a path, not the file contents. That is Expo's documented pattern.
+2. `./google-services.json` at the repo root, if that file exists.
+
+The CMS build does not fetch this file. A builder-served secret would expose a
+credential on a public endpoint. Store the file in that app's EAS project
+instead.
+
+### Supply the file for one app
+
+Each client app has its own EAS project. Run these in that project, with the
+real `google-services.json` next to you (never in this git repo):
+
+```bash
+eas secret:create
+eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment production --visibility secret
+```
+
+A later EAS Android build then picks the file up. Repeat for `preview` if you
+ship test APKs from that environment.
+
+For a local prebuild, place `google-services.json` at the repo root. It stays
+gitignored.
+
 ## Downloading a testable APK (no Play Store)
 
 The `preview` build profile produces an installable **APK** with internal
