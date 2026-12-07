@@ -7,6 +7,7 @@ import React, { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppBar } from '../src/AppBar';
+import type { AppConfig } from '../src/config';
 import { ConfigProvider, useConfig, useTheme } from '../src/ConfigProvider';
 import { TabKeepAlive } from '../src/TabKeepAlive';
 import { TabBar } from '../src/TabBar';
@@ -21,13 +22,15 @@ import {
   overlayScreenTransition,
   stackGestureEnabled,
 } from '../src/screenTransitions';
+import { shouldInitializeOneSignal } from '../src/push';
 import { isOverlayPath, panesFromConfig } from '../src/tabPanes';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-function useOneSignal(appId?: string) {
+function useOneSignal(appId: string | undefined, config: AppConfig | null) {
+  const enabled = shouldInitializeOneSignal(appId, config);
   useEffect(() => {
-    if (!appId) return;
+    if (!appId || !enabled) return;
     (async () => {
       try {
         const { OneSignal } = await import('react-native-onesignal');
@@ -37,7 +40,7 @@ function useOneSignal(appId?: string) {
         /* OneSignal is unavailable in Expo Go — ignore */
       }
     })();
-  }, [appId]);
+  }, [appId, enabled]);
 }
 
 function Shell() {
@@ -47,7 +50,7 @@ function Shell() {
   const params = useGlobalSearchParams<{ url?: string | string[]; title?: string | string[] }>();
   const webUrl = firstParam(params.url);
   const webTitle = firstParam(params.title);
-  useOneSignal(config?.onesignal?.appId);
+  useOneSignal(config?.onesignal?.appId, config);
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync().catch(() => {});
