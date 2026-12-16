@@ -230,6 +230,8 @@ export function UrlView({ url, active = true }: { url: string; active?: boolean 
   // Where a finished Apple sign-in sends this web view. Navigating (rather than
   // injecting script) also works with Apple Pay on, which blocks injection.
   const [redirect, setRedirect] = React.useState<{ from: string; to: string } | null>(null);
+  // That link works once, so never go back to it if this view is given a new url.
+  useEffect(() => setRedirect(null), [uri]);
   const openInPlace = useCallback((to: string) => setRedirect({ from: uri, to }), [uri]);
   const apple = useNativeAppleSignIn(openInPlace);
 
@@ -254,7 +256,7 @@ export function UrlView({ url, active = true }: { url: string; active?: boolean 
       <WebView
         ref={webRef}
         source={{ uri: redirect?.from === uri ? redirect.to : uri }}
-        applicationNameForUserAgent={storefrontUserAgentSuffix()}
+        applicationNameForUserAgent={storefrontUserAgentSuffix(uri)}
         onMessage={apple.onMessage}
         originWhitelist={['*']}
         style={[styles.web, { backgroundColor: theme.background }]}
@@ -297,7 +299,7 @@ export function UrlView({ url, active = true }: { url: string; active?: boolean 
           style={[styles.overlay, { backgroundColor: theme.background }]}
           pointerEvents={apple.busy ? 'auto' : 'none'}
         >
-          <ActivityIndicator color={theme.primary} />
+          <ActivityIndicator color={theme.primary} accessibilityLabel={apple.busy ? 'Signing in' : undefined} />
         </View>
       )}
     </View>

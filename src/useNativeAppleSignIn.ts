@@ -24,7 +24,7 @@ async function exchange(origin: string, request: string, identityToken: string) 
       body: JSON.stringify({ request, identityToken }),
       signal: abort.signal,
     });
-    // A refusal carries a url too: the sign-in page with a message on it.
+    if (!res.ok) return null;
     const body = await res.json();
     return safeNextUrl(body?.url, origin);
   } catch {

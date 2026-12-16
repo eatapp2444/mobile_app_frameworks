@@ -26,13 +26,14 @@ export function nativeAppleEnabled(): boolean {
 
 /**
  * Added to the iOS web view's user agent so the storefront knows it is in the
- * app, and whether this build can show Apple's sheet. Android is already
+ * app, and whether the Apple sheet will answer it. `url` is the page the view
+ * opens on: anywhere off the list the bridge stays silent, so don't offer it. Android is already
  * recognised by its own web view marker.
  */
-export function storefrontUserAgentSuffix(): string | undefined {
+export function storefrontUserAgentSuffix(url: string): string | undefined {
   if (Platform.OS !== 'ios') return undefined;
   const app = `EatAppApp/${installedNativeVersion() ?? '0'}`;
-  return nativeAppleEnabled() ? `${app} AppleSignIn/1` : app;
+  return nativeAppleEnabled() && storefrontOrigin(url) ? `${app} AppleSignIn/1` : app;
 }
 
 /** The allowlisted origin of `url`, or null. */
