@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
+import { storefrontUserAgentSuffix } from './appleSignIn';
 import { navLinkCatalog, parseAppLink, resolveAppLinkTarget, shouldAcceptAppLink } from './appLinks';
 import { useConfig, useTheme } from './ConfigProvider';
 import {
@@ -23,6 +24,7 @@ import {
 } from './htmlViewPolicy';
 import { SCREEN_FADE_DURATION_MS } from './screenTransitions';
 import { useTabActions } from './TabActions';
+import { useNativeAppleSignIn } from './useNativeAppleSignIn';
 
 const SYSTEM_STACK =
   '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", system-ui, sans-serif';
@@ -225,6 +227,13 @@ export function UrlView({ url, active = true }: { url: string; active?: boolean 
   const androidBack = useAndroidWebViewBack(webRef, active);
 
   const uri = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  // Where a finished Apple sign-in sends this web view. Navigating (rather than
+  // injecting script) also works with Apple Pay on, which blocks injection.
+  const [redirect, setRedirect] = React.useState<{ from: string; to: string } | null>(null);
+  // That link works once, so never go back to it if this view is given a new url.
+  useEffect(() => setRedirect(null), [uri]);
+  const openInPlace = useCallback((to: string) => setRedirect({ from: uri, to }), [uri]);
+  const apple = useNativeAppleSignIn(openInPlace);
 
   if (failed) {
     return (
@@ -246,7 +255,9 @@ export function UrlView({ url, active = true }: { url: string; active?: boolean 
     <View style={[styles.web, { backgroundColor: theme.background }]}>
       <WebView
         ref={webRef}
-        source={{ uri }}
+        source={{ uri: redirect?.from === uri ? redirect.to : uri }}
+        applicationNameForUserAgent={storefrontUserAgentSuffix(uri)}
+        onMessage={apple.onMessage}
         originWhitelist={['*']}
         style={[styles.web, { backgroundColor: theme.background }]}
         containerStyle={{ flex: 1, backgroundColor: theme.background }}
@@ -283,9 +294,12 @@ export function UrlView({ url, active = true }: { url: string; active?: boolean 
           return true;
         }}
       />
-      {loading && (
-        <View style={[styles.overlay, { backgroundColor: theme.background }]} pointerEvents="none">
-          <ActivityIndicator color={theme.primary} />
+      {(loading || apple.busy) && (
+        <View
+          style={[styles.overlay, { backgroundColor: theme.background }]}
+          pointerEvents={apple.busy ? 'auto' : 'none'}
+        >
+          <ActivityIndicator color={theme.primary} accessibilityLabel={apple.busy ? 'Signing in' : undefined} />
         </View>
       )}
     </View>

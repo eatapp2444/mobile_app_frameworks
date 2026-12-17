@@ -12,6 +12,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const appleSignInApps = require('./appleSignInApps');
 
 const env = process.env;
 const requestedBundleId = env.EATAPP_BUNDLE_ID || '';
@@ -186,6 +187,10 @@ if (on('tracking')) {
   ]);
 }
 
+// Must stay even when disabled: it REMOVES the entitlement Expo adds by default.
+const appleSignIn = appleSignInApps.includes(bundleId);
+plugins.push(['./plugins/withAppleSignIn', { enabled: appleSignIn }]);
+
 plugins.push(['./plugins/withIosPodDeploymentTarget', { deploymentTarget: IOS_DEPLOYMENT_TARGET }]);
 // Expo 54 still creates the window in AppDelegate. iOS 27 SDK requires UIScene
 // (expo/expo#46664). Remove this plugin after upgrading to SDK 58.
@@ -302,6 +307,7 @@ module.exports = ({ config }) => {
     extra: Object.assign({}, base.extra, {
       ...(easProjectId ? { eas: { projectId: easProjectId } } : {}),
       EATAPP_BUNDLE_ID: bundleId,
+      EATAPP_APPLE_SIGN_IN: appleSignIn,
       EATAPP_APP_ID: cmsApp.id || env.EATAPP_APP_ID || null,
       EATAPP_API_URL:
         env.EATAPP_API_URL || 'https://mobileforge-studio.lovable.app/api/public/apps/config',
